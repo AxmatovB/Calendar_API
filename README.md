@@ -12,6 +12,7 @@
 <p align="center">
   <a href="#-loyiha-haqida">Loyiha haqida</a> •
   <a href="#-imkoniyatlar">Imkoniyatlar</a> •
+  <a href="#%EF%B8%8F-skrinshotlar">Skrinshotlar</a> •
   <a href="#-tezkor-boshlash">Tezkor boshlash</a> •
   <a href="#%EF%B8%8F-sozlamalar-env">Sozlamalar</a> •
   <a href="#-ochiq-apilar">API'lar</a> •
@@ -67,6 +68,28 @@ flowchart LR
     S --> M
     L --> Admin
 ```
+
+---
+
+## 🖼️ Skrinshotlar
+
+**Admin panel: jonli so'rovlar va bloklangan IP'lar**
+
+<p align="center"><img src="assets/screenshots/admin-dashboard.png" alt="Admin panel: jonli so'rovlar" width="100%"></p>
+
+**O'ng tugma menyusi: bitta IP uchun tanlangan API'larni bloklash**
+
+<p align="center"><img src="assets/screenshots/admin-context-menu.png" alt="Admin panel: IP uchun API'larni bloklash menyusi" width="100%"></p>
+
+**Sozlamalar: API'larni yoqish/o'chirish va rate limit**
+
+<p align="center"><img src="assets/screenshots/admin-settings.png" alt="Admin panel: sozlamalar" width="100%"></p>
+
+**API javoblari** *(bayramlar ro'yxati rasmda qisqartirilgan)*
+
+<p align="center"><img src="assets/screenshots/api-javoblar.png" alt="API javoblari: aniq vaqt va bayramlar" width="100%"></p>
+
+> Rasmlardagi IP manzillar namuna uchun ajratilgan hujjat diapazonlaridan (192.0.2.x, 198.51.100.x, 203.0.113.x) olingan.
 
 ---
 
@@ -335,7 +358,8 @@ Calendar_API/
 │   ├── conftest.py       # Test sozlamalari
 │   └── test_api.py       # API va admin panel testlari
 ├── assets/
-│   └── banner.svg        # README banneri
+│   ├── banner.svg        # README banneri
+│   └── screenshots/      # README uchun rasmlar
 ├── data/                 # db.json shu yerda yaratiladi (Git'ga qo'shilmaydi)
 ├── requirements.txt      # Ishlash uchun kutubxonalar
 ├── requirements-dev.txt  # Testlar uchun qo'shimcha kutubxonalar
