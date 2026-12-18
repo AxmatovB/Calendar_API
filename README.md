@@ -82,7 +82,7 @@ Dasturga kelayotgan barcha so'rovlarni kuzatish, zararli foydalanuvchilarni blok
 ## 🚀 Ishga Tushirish
 
 ### 1-usul: Docker orqali (Tavsiya etiladi)
-Docker o'rnatilgan bo'lsa, terminalda loyiha papkasiga kirib shunchaki quydagilarni yozing:
+Docker o'rnatilgan bo'lsa, terminalda loyiha papkasiga kirib shunchaki quyidagilarni yozing:
 ```bash
 docker-compose up -d --build
 ```
