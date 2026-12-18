@@ -1,4 +1,15 @@
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+data/
+db.json
 __pycache__/
 *.pyc
-db.json
-.env
+.pytest_cache/
+venv/
+.venv/
+tests/
+assets/
+README.md

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Super Admin Panel</title>
+    <title>Calendar API — Admin Panel</title>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background: #1e1e2e; color: #cdd6f4; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
         .header { background: #11111b; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #313244; }
@@ -29,6 +29,7 @@
         .request-item.api-month { border-left-color: #f9e2af; }
         .request-item.api-time { border-left-color: #89b4fa; }
         .request-item.api-holidays { border-left-color: #f38ba8; }
+        .request-item.api-unknown { border-left-color: #6c7086; }
         .blocked-item { background: #313244; padding: 10px; margin-bottom: 8px; border-radius: 6px; border-left: 4px solid #f38ba8; cursor: pointer; }
         .blocked-item:hover { background: #45475a; }
 
@@ -67,8 +68,8 @@
     <div class="header">
         <h1>Admin Control Panel</h1>
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('dashboardTab')">User Control</button>
-            <button class="tab-btn" onclick="switchTab('settingsTab')">Settings</button>
+            <button class="tab-btn active" onclick="switchTab('dashboardTab', this)">User Control</button>
+            <button class="tab-btn" onclick="switchTab('settingsTab', this)">Settings</button>
         </div>
     </div>
 
@@ -150,68 +151,102 @@
     <script>
         let currentState = null;
         let selectedIp = null;
+        let pollTimer = null;
 
-        function switchTab(tabId) {
+        function switchTab(tabId, btn) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
-            event.target.classList.add('active');
+            btn.classList.add('active');
+        }
+
+        async function api(url, body) {
+            const res = await fetch(url, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                alert('Xatolik: ' + (typeof err.detail === 'string' ? err.detail : res.status));
+            }
+            return res.ok;
         }
 
         async function fetchState() {
             try {
                 const res = await fetch('/admin/api/state');
-                const data = await res.json();
-                currentState = data;
+                if (res.status === 401 || res.status === 503) {
+                    clearInterval(pollTimer);
+                    document.getElementById('requestList').textContent = "Sessiya tugadi. Sahifani yangilab qayta kiring.";
+                    return;
+                }
+                currentState = await res.json();
                 renderDashboard();
                 updateSettingsUI();
             } catch (e) { console.error(e); }
         }
 
+        // Ma'lumotlar innerHTML orqali emas, textContent orqali yoziladi:
+        // so'rov manzilidagi HTML/JS kod admin brauzerida ishlab ketmasligi uchun (XSS himoyasi).
+        function el(tag, attrs = {}, children = []) {
+            const node = document.createElement(tag);
+            for (const [k, v] of Object.entries(attrs)) {
+                if (k === 'text') node.textContent = v;
+                else if (k === 'class') node.className = v;
+                else if (k === 'style') node.style.cssText = v;
+                else node.setAttribute(k, v);
+            }
+            children.forEach(c => node.appendChild(c));
+            return node;
+        }
+
         function renderDashboard() {
+            if (!currentState) return;
             const reqList = document.getElementById('requestList');
             const blList = document.getElementById('blockedList');
             const searchQ = document.getElementById('searchInput').value.toLowerCase();
             const unique = document.getElementById('uniqueFilter').checked;
-            
-            // Blocked IPs
-            blList.innerHTML = '';
+
+            // Bloklangan IP'lar
+            blList.replaceChildren();
+            if (currentState.state.blocked_ips.length === 0) {
+                blList.appendChild(el('p', { text: "Bloklangan IP yo'q", style: 'text-align:center; color:#6c7086;' }));
+            }
             currentState.state.blocked_ips.forEach(ip => {
-                blList.innerHTML += `<div class="blocked-item" ondblclick="unblockIp('${ip}')">
-                    <strong>${ip}</strong>
-                </div>`;
+                const item = el('div', { class: 'blocked-item' }, [el('strong', { text: ip })]);
+                item.addEventListener('dblclick', () => unblockIp(ip));
+                blList.appendChild(item);
             });
 
-            // Requests
-            reqList.innerHTML = '';
+            // So'rovlar
+            reqList.replaceChildren();
             let requests = currentState.recent_requests;
-            
             if (unique) {
                 const seen = new Set();
-                requests = requests.filter(r => {
-                    if (seen.has(r.ip)) return false;
-                    seen.add(r.ip);
-                    return true;
-                });
+                requests = requests.filter(r => !seen.has(r.ip) && seen.add(r.ip));
+            }
+            requests = requests.filter(r => !searchQ || r.ip.toLowerCase().includes(searchQ) || r.endpoint.toLowerCase().includes(searchQ));
+            if (requests.length === 0) {
+                reqList.appendChild(el('p', { text: "Hozircha so'rovlar yo'q", style: 'text-align:center; color:#6c7086;' }));
             }
 
             requests.forEach(req => {
-                if (searchQ && !req.ip.toLowerCase().includes(searchQ) && !req.endpoint.toLowerCase().includes(searchQ)) return;
-                
-                reqList.innerHTML += `
-                    <div class="request-item api-${req.api_name}" 
-                         ondblclick="blockIp('${req.ip}')" 
-                         oncontextmenu="showContextMenu(event, '${req.ip}')">
-                        <div>
-                            <strong style="color:#cdd6f4;">${req.ip}</strong> <br>
-                            <span style="font-size:12px; color:#a6adc8;">${req.endpoint}</span>
-                        </div>
-                        <div style="text-align:right;">
-                            <span style="font-size:12px; color:#f38ba8; font-weight:bold;">${req.api_name.toUpperCase()}</span> <br>
-                            <span style="font-size:11px; color:#6c7086;">${req.time}</span>
-                        </div>
-                    </div>
-                `;
+                const known = ['month', 'time', 'holidays'].includes(req.api_name) ? req.api_name : 'unknown';
+                const item = el('div', { class: 'request-item api-' + known }, [
+                    el('div', {}, [
+                        el('strong', { text: req.ip, style: 'color:#cdd6f4;' }),
+                        el('br'),
+                        el('span', { text: req.endpoint, style: 'font-size:12px; color:#a6adc8; word-break:break-all;' })
+                    ]),
+                    el('div', { style: 'text-align:right;' }, [
+                        el('span', { text: req.api_name.toUpperCase(), style: 'font-size:12px; color:#f38ba8; font-weight:bold;' }),
+                        el('br'),
+                        el('span', { text: req.time, style: 'font-size:11px; color:#6c7086;' })
+                    ])
+                ]);
+                item.addEventListener('dblclick', () => blockIp(req.ip));
+                item.addEventListener('contextmenu', e => showContextMenu(e, req.ip));
+                reqList.appendChild(item);
             });
         }
 
@@ -219,85 +254,72 @@
             if (document.activeElement !== document.getElementById('rateLimitInput')) {
                 document.getElementById('rateLimitInput').value = currentState.state.rate_limit;
             }
-            
             document.getElementById('api_month').checked = currentState.state.api_status.month;
             document.getElementById('api_time').checked = currentState.state.api_status.time;
             document.getElementById('api_holidays').checked = currentState.state.api_status.holidays;
         }
 
-        async function toggleApi(api) {
-            const status = document.getElementById(`api_${api}`).checked;
-            await fetch('/admin/api/toggle_api', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ api, status })
-            });
+        async function toggleApi(name) {
+            const status = document.getElementById(`api_${name}`).checked;
+            await api('/admin/api/toggle_api', { api: name, status });
             fetchState();
         }
 
         async function saveRateLimit() {
-            const limit = parseInt(document.getElementById('rateLimitInput').value);
-            await fetch('/admin/api/set_limit', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ limit })
-            });
-            alert('Limit saqlandi!');
+            const limit = parseInt(document.getElementById('rateLimitInput').value, 10);
+            if (!Number.isInteger(limit) || limit < 1) { alert("Limit 1 yoki undan katta butun son bo'lishi kerak"); return; }
+            if (await api('/admin/api/set_limit', { limit })) alert('Limit saqlandi!');
+            fetchState();
         }
 
         async function blockIp(ip) {
-            if(!confirm(ip + " ni to'liq bloklaysizmi?")) return;
-            await fetch('/admin/api/block_ip', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ip })
-            });
+            if (!confirm(ip + " ni to'liq bloklaysizmi?")) return;
+            await api('/admin/api/block_ip', { ip });
             fetchState();
         }
 
         async function unblockIp(ip) {
-            if(!confirm(ip + " ni blokdan chiqarasizmi?")) return;
-            await fetch('/admin/api/unblock_ip', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ip })
-            });
+            if (!confirm(ip + " ni blokdan chiqarasizmi?")) return;
+            await api('/admin/api/unblock_ip', { ip });
             fetchState();
         }
 
-        // Context Menu Logic
+        // Kontekst menyu (o'ng tugma)
         function showContextMenu(e, ip) {
             e.preventDefault();
             selectedIp = ip;
             const menu = document.getElementById('cm');
-            document.getElementById('cmIpText').innerText = ip;
-            
+            document.getElementById('cmIpText').textContent = ip;
+
             const blocks = currentState.state.ip_api_blocks[ip] || [];
             document.getElementById('cmMonth').checked = blocks.includes('month');
             document.getElementById('cmTime').checked = blocks.includes('time');
             document.getElementById('cmHolidays').checked = blocks.includes('holidays');
 
             menu.style.display = 'block';
-            menu.style.left = e.pageX + 'px';
-            menu.style.top = e.pageY + 'px';
+            menu.style.left = Math.min(e.pageX, window.innerWidth - 230) + 'px';
+            menu.style.top = Math.min(e.pageY, window.innerHeight - 200) + 'px';
         }
 
-        document.addEventListener('click', () => { document.getElementById('cm').style.display = 'none'; });
+        document.addEventListener('click', e => {
+            const menu = document.getElementById('cm');
+            if (!menu.contains(e.target)) menu.style.display = 'none';
+        });
 
         async function saveSpecificBlocks() {
             const apis = [];
-            if(document.getElementById('cmMonth').checked) apis.push('month');
-            if(document.getElementById('cmTime').checked) apis.push('time');
-            if(document.getElementById('cmHolidays').checked) apis.push('holidays');
-            
-            await fetch('/admin/api/block_specific', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ip: selectedIp, apis })
-            });
+            if (document.getElementById('cmMonth').checked) apis.push('month');
+            if (document.getElementById('cmTime').checked) apis.push('time');
+            if (document.getElementById('cmHolidays').checked) apis.push('holidays');
+            await api('/admin/api/block_specific', { ip: selectedIp, apis });
+            document.getElementById('cm').style.display = 'none';
             fetchState();
         }
 
-        // Refresh triggers
         document.getElementById('searchInput').addEventListener('input', renderDashboard);
         document.getElementById('uniqueFilter').addEventListener('change', renderDashboard);
-        
-        setInterval(fetchState, 1500);
+
+        pollTimer = setInterval(fetchState, 1500);
         fetchState();
     </script>
 </body>

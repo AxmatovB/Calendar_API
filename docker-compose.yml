@@ -1,11 +1,17 @@
 services:
-  fastapi-app:
+  calendar-api:
     build: .
-    container_name: apilare_fastapi
+    container_name: calendar_api
     ports:
       - "2006:2006"
-    volumes:
-      - ./db.json:/app/db.json
     env_file:
       - .env
+    environment:
+      - DB_FILE=/app/data/db.json
+    volumes:
+      # Holat (bloklangan IP'lar, limit va h.k.) konteyner qayta yaratilganda ham saqlanadi
+      - calendar_data:/app/data
     restart: unless-stopped
+
+volumes:
+  calendar_data:

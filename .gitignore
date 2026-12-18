@@ -1,5 +1,21 @@
+# Maxfiy sozlamalar (hech qachon commit qilmang)
+.env
+.env.*
+!.env.example
+
+# Ish vaqtidagi ma'lumotlar
+data/
 db.json
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
 venv/
 .venv/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
