@@ -16,6 +16,7 @@ apilare/
 ├── requirements.txt       # Kerakli Python kutubxonalari
 ├── db.json                # API holati va cheklovlarni saqlaydigan ma'lumotlar bazasi
 ├── .env                   # Maxfiy kalitlar va parollar
+├── .env.example           # .env uchun namuna (haqiqiy parolsiz)
 ├── Dockerfile             # Docker image yaratish uchun ko'rsatmalar
 ├── docker-compose.yml     # Dasturni Docker orqali ishga tushirish uchun konfiguratsiya
 ├── .dockerignore          # Docker'ga o'tkazilmaydigan fayllar ro'yxati
