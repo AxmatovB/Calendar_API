@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Calendar API" width="100%">
+  <img src="assets/banner.png" alt="Calendar API — taqvim, aniq vaqt va bayramlar API" width="100%">
 </p>
 
 <p align="center">
@@ -358,7 +358,7 @@ Calendar_API/
 │   ├── conftest.py       # Test sozlamalari
 │   └── test_api.py       # API va admin panel testlari
 ├── assets/
-│   ├── banner.svg        # README banneri
+│   ├── banner.png        # README banneri
 │   └── screenshots/      # README uchun rasmlar
 ├── data/                 # db.json shu yerda yaratiladi (Git'ga qo'shilmaydi)
 ├── requirements.txt      # Ishlash uchun kutubxonalar
